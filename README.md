@@ -9,7 +9,9 @@ sliding mode) are written in MATLAB/Simulink and run in lockstep with Gazebo ove
 ## Requirements
 - Ubuntu 24.04, ROS 2 Jazzy, Gazebo Harmonic
 - MATLAB R2026b with ROS Toolbox, Simulink, Robotics System Toolbox, Optimization Toolbox, MPC Toolbox
-- `sudo apt install python3-vcstool ros-jazzy-velocity-controllers ros-jazzy-ros2controlcli`
+- Build tools: `sudo apt install git python3-vcstool python3-rosdep python3-colcon-common-extensions`,
+  then `sudo rosdep init` once (skip if already initialised). The other ROS and Python dependencies are installed by `rosdep` below.
+- Optional, only for the plot and video scripts: `sudo apt install python3-matplotlib python3-opencv python3-pil ffmpeg`
 
 ## Get and build
 The scripts expect the workspace at `~/omron_ws`.
@@ -19,7 +21,10 @@ The scripts expect the workspace at `~/omron_ws`.
     vcs import src < omron_ws.repos
     git -C src/tm_description_humble sparse-checkout set tm_description   # only the TM5S description
     touch src/tm2_ros2/COLCON_IGNORE                                      # kept for the real-robot driver, not built
-    source /opt/ros/jazzy/setup.bash && colcon build
+    source /opt/ros/jazzy/setup.bash
+    rosdep update
+    rosdep install --from-paths src --ignore-src -r -y --rosdistro jazzy   # may ask for sudo
+    colcon build
     matlab/export_urdf.sh                                                 # writes matlab/motm.urdf
 
 ## Run the demo (three terminals, in this order)
