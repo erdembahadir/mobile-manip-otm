@@ -1,0 +1,9 @@
+repositories:
+  tm2_ros2:
+    type: git
+    url: https://github.com/TechmanRobotInc/tm2_ros2
+    version: cc6bea31f3361b3be972a05d8f28cd3e3d72fbac   # jazzy
+  tm_description_humble:
+    type: git
+    url: https://github.com/TechmanRobotInc/tm2_ros2
+    version: 9c087f600e06f7bbaf96ec0f3844fca47b843262   # humble (only tm_description is used)
