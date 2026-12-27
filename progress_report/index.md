@@ -28,7 +28,7 @@ Cameras: *chase* = fixed to the robot (behind-left, above); *side* = static, pic
 | `ana_demo_k3_qp_vF0.3_{chase,side,grasp}.mp4` | the same episode, each camera at full size |
 | `klip_k{1_pid,2_pinv,3_qp,4_mpc,5_smc}_vF0.3.mp4` | short clip per controller around the pick (grasp camera main, chase + side insets), 5.9 s |
 | `reddedilen_kavrama_k3_qp_vF0.3.mp4` | rejected grasp: K3 deliberately aims 20 mm off the cube in x (TEST override `MOTM_PARAM_OVERRIDE='off_x=0.02'`): decision error 19.5 mm > 10 mm → RED → FAIL |
-K3 was chosen for the main demo as asked (low error, few clamps). The clips were recorded in live Simulink runs of the final models (`video_run_episode.sh`); the lossless-ish intermediates are in `~/omron_ws/video_raw/` (outside this folder, keep out of git).
+K3 was chosen for the main demo as asked (low error, few clamps). The clips were recorded in live Simulink runs of the final models (`video_run_episode.sh`). Raw recordings are kept locally and are not part of the repository.
 
 ## Simulink figures (`simulink/`, PNG + SVG, exported programmatically by `matlab/report/motm_export_simulink.m`)
 | file | shows |
