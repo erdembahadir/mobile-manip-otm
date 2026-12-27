@@ -49,3 +49,9 @@ discovery, and NVIDIA PRIME offload (add `--no-nvidia` after the script name to 
 ## Not in repo
 Upstream Techman packages (see `omron_ws.repos`), build outputs, `matlab/motm.urdf` (generated), raw screen recordings,
 raw run logs, and the team project proposal. The progress report and lab photos are not included yet.
+
+## License
+Copyright 2026 Erdem Bahadır
+
+The code in this repository is licensed under the [Apache License 2.0](LICENSE). The Techman TM description is not part of
+this repository: it is fetched separately via `omron_ws.repos` and keeps its own license.
