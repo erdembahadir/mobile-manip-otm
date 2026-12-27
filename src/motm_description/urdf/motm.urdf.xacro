@@ -1,0 +1,74 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="motm">
+  <!-- Arm model: swap with arm_model:=tm5sx / tm12s ... (S-family macros: macro.<model>-nominal.urdf.xacro, macro name == model) -->
+  <xacro:arg name="arm_model" default="tm5s"/>
+  <!-- Controllers yaml for the Gazebo ros2_control plugin; empty (display) = no Gazebo plugin. -->
+  <xacro:arg name="controllers_file" default=""/>
+  <xacro:arg name="arm_prefix" default="tm_"/>
+  <!-- Arm colour: name of a URDF material. Upstream options (macro.colors.xacro): default red orange yellow green blue
+       indigo violet black darkolive pebblegray grey whitegraphite graywhite purewhite white gold iron emeraldgreen.
+       None is a dark gunmetal grey, so tm_dark_grey is defined below. -->
+  <xacro:arg name="arm_color" default="tm_dark_grey"/>
+  <!-- Video recording only (worlds/motm_task_video.sdf has the Sensors system): robot-fixed camera sensors (chase view, grasp close-up). Default off. -->
+  <xacro:arg name="video_cams" default="false"/>
+
+  <xacro:include filename="$(find motm_description)/urdf/params.xacro"/>
+  <xacro:include filename="$(find motm_description)/urdf/ld90x.urdf.xacro"/>
+  <xacro:include filename="$(find motm_description)/urdf/cart.urdf.xacro"/>
+  <xacro:include filename="$(find motm_description)/urdf/gripper.urdf.xacro"/>
+  <xacro:include filename="$(find motm_description)/urdf/motm.ros2_control.xacro"/>
+  <xacro:include filename="$(find tm_description)/xacro/macro.materials.xacro"/>
+  <xacro:include filename="$(find tm_description)/xacro/macro.$(arg arm_model)-nominal.urdf.xacro"/>
+
+  <material name="tm_dark_grey"><color rgba="0.25 0.25 0.27 1"/></material>
+
+  <xacro:ld90x/>
+  <xacro:cart parent="base_link"/>
+
+  <!-- Arm on the cart top surface (cart_link origin = top-surface center) -->
+  <xacro:call macro="$(arg arm_model)" ns="" prefix="$(arg arm_prefix)" color="$(arg arm_color)" format="obj"/>
+  <joint name="arm_mount_joint" type="fixed">
+    <parent link="cart_link"/>
+    <child link="$(arg arm_prefix)base"/>
+    <origin xyz="${P['arm_mount_xyz'][0]} ${P['arm_mount_xyz'][1]} ${P['arm_mount_xyz'][2]}" rpy="0 0 ${P['arm_mount_yaw']}"/>
+  </joint>
+
+  <!-- Gripper on the flange; defines the `tcp` frame at the fingertip centre -->
+  <xacro:gripper parent="$(arg arm_prefix)flange"/>
+
+  <xacro:motm_ros2_control prefix="$(arg arm_prefix)" ready_pose="${P['arm_ready_pose']}"
+                         finger_open="${P['gripper']['open_position']}"/>
+
+  <xacro:if value="${'$(arg video_cams)' == 'true'}">
+    <!-- poses are relative to base_link (x forward, y left); 1920x1080 @ 30 Hz, published on gz topics /video/chase and /video/grasp -->
+    <gazebo reference="base_link">
+      <sensor name="chase_cam" type="camera">
+        <always_on>1</always_on><update_rate>30</update_rate><topic>video/chase</topic>
+        <pose>-1.9 1.4 1.7 0 0.34 -0.68</pose>
+        <camera><horizontal_fov>1.25</horizontal_fov><image><width>1920</width><height>1080</height><format>R8G8B8</format></image>
+          <clip><near>0.1</near><far>40</far></clip></camera>
+      </sensor>
+      <sensor name="grasp_cam" type="camera">
+        <always_on>1</always_on><update_rate>30</update_rate><topic>video/grasp</topic>
+        <pose>-0.55 -1.75 1.15 0 0.30 0.75</pose>
+        <camera><horizontal_fov>0.85</horizontal_fov><image><width>1920</width><height>1080</height><format>R8G8B8</format></image>
+          <clip><near>0.05</near><far>20</far></clip></camera>
+      </sensor>
+    </gazebo>
+  </xacro:if>
+
+  <xacro:if value="${'$(arg controllers_file)' != ''}">
+    <gazebo>
+      <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+        <parameters>$(arg controllers_file)</parameters>
+      </plugin>
+      <!-- ground-truth link poses (incl. tcp) in the world frame, published by Gazebo on /model/motm/pose -->
+      <plugin filename="gz-sim-pose-publisher-system" name="gz::sim::systems::PosePublisher">
+        <publish_link_pose>true</publish_link_pose>
+        <publish_model_pose>true</publish_model_pose>
+        <use_pose_vector_msg>true</use_pose_vector_msg>
+        <update_frequency>100</update_frequency>
+      </plugin>
+    </gazebo>
+  </xacro:if>
+</robot>

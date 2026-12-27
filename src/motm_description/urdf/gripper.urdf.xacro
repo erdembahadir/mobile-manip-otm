@@ -1,0 +1,79 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find motm_description)/urdf/params.xacro"/>
+  <xacro:include filename="$(find motm_description)/urdf/inertial.xacro"/>
+
+  <material name="gripper_black"><color rgba="0.04 0.04 0.045 1"/></material>
+  <material name="gripper_dark"><color rgba="0.18 0.18 0.20 1"/></material>
+
+  <!-- Two-finger parallel gripper on `parent` (the TM flange). Both finger joints are independently
+       commanded (no mimic). Joint 0 = fingers touching, `stroke` = fully open. -->
+  <xacro:macro name="gripper" params="parent">
+    <xacro:property name="G" value="${P['gripper']}"/>
+    <xacro:property name="px" value="${G['palm_size'][0]}"/>
+    <xacro:property name="py" value="${G['palm_size'][1]}"/>
+    <xacro:property name="pz" value="${G['palm_size'][2]}"/>
+    <xacro:property name="fx" value="${G['finger_size'][0]}"/>
+    <xacro:property name="fy" value="${G['finger_size'][1]}"/>
+    <xacro:property name="fz" value="${G['finger_size'][2]}"/>
+    <xacro:property name="fmass" value="${(G['mass'] - G['palm_mass'])/2}"/>
+
+    <link name="gripper_base_link">
+      <visual>
+        <origin xyz="0 0 ${pz/2}" rpy="0 0 0"/>
+        <geometry><box size="${px} ${py} ${pz}"/></geometry>
+        <material name="gripper_black"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 ${pz/2}" rpy="0 0 0"/>
+        <geometry><box size="${px} ${py} ${pz}"/></geometry>
+      </collision>
+      <xacro:box_inertial m="${G['palm_mass']}" x="${px}" y="${py}" z="${pz}" xyz="0 0 ${pz/2}"/>
+    </link>
+    <joint name="gripper_mount_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="gripper_base_link"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+
+    <!-- side = +1 (left, +x) / -1 (right, -x); the prismatic axis points away from the centre, so q = distance of the inner face from the centre line -->
+    <xacro:macro name="finger" params="name side">
+      <link name="${name}_link">
+        <visual>
+          <geometry><box size="${fx} ${fy} ${fz}"/></geometry>
+          <material name="gripper_dark"/>
+        </visual>
+        <collision>
+          <geometry><box size="${fx} ${fy} ${fz}"/></geometry>
+        </collision>
+        <xacro:box_inertial m="${fmass}" x="${fx}" y="${fy}" z="${fz}"/>
+      </link>
+      <joint name="${name}_joint" type="prismatic">
+        <parent link="gripper_base_link"/>
+        <child link="${name}_link"/>
+        <origin xyz="${side*fx/2} 0 ${pz + fz/2}" rpy="0 0 0"/>
+        <axis xyz="${side} 0 0"/>
+        <limit lower="${G['finger_stroke'][0] - G['limit_margin']}" upper="${G['finger_stroke'][1] + G['limit_margin']}" effort="50" velocity="${G['velocity_limit']}"/>
+        <dynamics damping="0.0" friction="0.0"/>
+      </joint>
+    </xacro:macro>
+    <xacro:finger name="gripper_finger_left"  side="1"/>
+    <xacro:finger name="gripper_finger_right" side="-1"/>
+
+    <!-- TCP: fingertip centre, tcp_from_tip behind the tips -->
+    <link name="tcp">
+      <!-- kept as a real Gazebo link (preserveFixedJoint) so its world pose is available as ground truth -->
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="0.001"/>
+        <inertia ixx="1e-7" ixy="0" ixz="0" iyy="1e-7" iyz="0" izz="1e-7"/>
+      </inertial>
+    </link>
+    <joint name="tcp_joint" type="fixed">
+      <parent link="gripper_base_link"/>
+      <child link="tcp"/>
+      <origin xyz="0 0 ${pz + fz - G['tcp_from_tip']}" rpy="0 0 0"/>
+    </joint>
+    <gazebo reference="tcp_joint"><preserveFixedJoint>true</preserveFixedJoint></gazebo>
+  </xacro:macro>
+</robot>

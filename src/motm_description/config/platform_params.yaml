@@ -1,0 +1,70 @@
+# Platform geometry for the Omron LD-90x + cart + TM5S mobile manipulator.
+# Loaded by xacro via xacro.load_yaml. Frames: x forward (LD laser side), y left, z up.
+# EVERY value below is "ESTIMATED from photos — TODO measure" unless a line says otherwise.
+
+# ---- Omron LD-90x (differential drive) -------------------------------------
+# Source: Omron LD-60/90/90x manual I611 unless the tag says otherwise.
+# Origin = centre of rotation = floor point midway between the drive wheels (= base_footprint), +X forward.
+ld_wheel_separation: 0.40        # ESTIMATED — not in manual (TODO verify against Omron LD dimension drawing)
+ld_wheel_radius: 0.0975          # manual I611: drive wheel dia 195 mm
+ld_wheel_width: 0.05             # manual I611: 50 mm
+ld_wheel_mass: 2.5               # ESTIMATED from photos — TODO measure
+ld_body_size: [0.698, 0.500, 0.383]  # manual I611: L x W x H (H measured from the floor)
+ld_swing_radius: 0.354           # manual I611: swing radius; ends of the outline are arcs of this radius about the origin (trimmed to x = +-L/2)
+ld_mass: 62.0                    # datasheet total incl. wheels/casters (as given in the task)
+ld_ground_clearance: 0.015       # ESTIMATED — not in manual (body underside above floor)
+ld_caster_radius: 0.0375         # manual I611: caster dia 75 mm
+ld_caster_xy: [0.26, 0.15]       # ESTIMATED — not in manual (|x|, |y| of the 4 casters)
+ld_caster_mass: 0.2              # ESTIMATED from photos — TODO measure
+# visual-only details (cosmetic)
+ld_laser_band_z: 0.19            # manual I611: safety laser channel centre height above floor
+ld_laser_band_height: 0.04       # ESTIMATED — not in manual
+ld_low_laser_z: 0.058            # manual I611: low laser window height above floor
+ld_low_laser_size: [0.004, 0.10, 0.015]   # ESTIMATED — not in manual (x depth, y width, z height)
+ld_top_plate_thickness: 0.008    # ESTIMATED — not in manual
+ld_light_disc: {radius: 0.04, x: 0.10, z: 0.30}   # ESTIMATED — not in manual (one disc per side, flush on the side wall)
+ld_panel_xy: [-0.24, 0.0]        # ESTIMATED — not in manual (operator panel centre on top, REAR)
+ld_panel_size: [0.14, 0.22]      # ESTIMATED — not in manual
+
+# ---- Cart ---------------------------------------------------------------------
+cart_length: 1.00                # ESTIMATED from photos — TODO measure (along x)
+cart_width: 1.00                 # ESTIMATED from photos — TODO measure (along y)
+cart_top_z: 0.85                 # ESTIMATED from photos — TODO measure (floor to cart top surface)
+cart_box_height: 0.45            # ESTIMATED from photos — TODO measure (box bottom at cart_top_z - cart_box_height)
+cart_offset_xy: [0.0, 0.0]       # ESTIMATED from photos — TODO measure (cart center relative to LD center, top view)
+cart_mass: 40.0                  # ESTIMATED from photos — TODO measure (rough guess; total incl. legs, conveyor, board)
+cart_caster_inset: 0.05          # ESTIMATED from photos — TODO measure (casters/legs inset from cart corners)
+cart_caster_radius: 0.05         # ESTIMATED from photos — TODO measure
+cart_caster_mass: 0.3            # ESTIMATED from photos — TODO measure
+cart_leg_size: 0.05              # ESTIMATED from photos — TODO measure (square leg cross-section)
+cart_leg_mass: 1.5               # ESTIMATED from photos — TODO measure
+
+# ---- Conveyor + calibration board (relative to cart top-surface center) -------
+conveyor_size: [0.90, 0.40, 0.10]    # ESTIMATED from photos — TODO measure (long axis along cart x; y 0.05..0.45)
+conveyor_center: [0.0, 0.25, 0.05]   # ESTIMATED from photos — TODO measure
+conveyor_mass: 8.0                   # ESTIMATED from photos — TODO measure
+board_size: [0.30, 0.25, 0.02]       # ESTIMATED from photos — TODO measure (placeholder; flat plate lying on the conveyor)
+board_center: [0.0, 0.25, 0.11]      # ESTIMATED from photos — TODO measure (placeholder; sits on conveyor top z=0.10)
+board_mass: 1.0                      # ESTIMATED from photos — TODO measure
+
+# ---- Arm mount (relative to cart top-surface center) ---------------------------
+arm_mount_xyz: [0.0, -0.25, 0.0]     # ESTIMATED from photos — TODO measure (right half of cart)
+arm_mount_yaw: 0.0                   # ESTIMATED from photos — TODO measure
+
+# ---- Arm ready pose [j1..j6] rad: initial_value in ros2_control + display.launch ----
+arm_ready_pose: [0.0, 0.04, 2.2, -0.67, 1.57, 0.0]   # ESTIMATED from photos — TODO tune: flange ~0.45 m ahead of / 0.2 m above arm base, pointing down; min self-clearance ~3 cm
+
+# ---- Gripper (simple parametric two-finger parallel gripper) --------------------
+# Frame: gripper_base_link at the TM flange plane, +z out of the flange (towards the fingertips),
+# fingers close along the gripper x axis. Joint value 0 = fingers touching, stroke = fully open.
+gripper:
+  palm_size: [0.08, 0.06, 0.06]      # PLACEHOLDER — own design TBD (x opening axis, y, z along flange axis)
+  finger_size: [0.015, 0.02, 0.07]   # PLACEHOLDER — own design TBD (x thickness, y width, z length)
+  finger_stroke: [0.0, 0.04]         # PLACEHOLDER — own design TBD (per finger; max opening 0.08 m)
+  mass: 0.8                          # PLACEHOLDER — own design TBD (total)
+  palm_mass: 0.5                     # PLACEHOLDER — own design TBD (fingers share the rest equally)
+  tcp_from_tip: 0.01                 # PLACEHOLDER — own design TBD (tcp sits this far back from the fingertips)
+  open_position: 0.04                # PLACEHOLDER — own design TBD (initial/open command)
+  velocity_limit: 0.2                # PLACEHOLDER — own design TBD (URDF finger joint velocity limit, m/s)
+  limit_margin: 0.005                # PLACEHOLDER — URDF joint limits = stroke -/+ margin (a joint sitting exactly ON a limit gets stuck in gz DART + gz_ros2_control; never command outside the stroke)
+  closed_position: 0.016             # PLACEHOLDER — own design TBD (cube half-width 0.015 + 1 mm: closed on the cube without touching it)

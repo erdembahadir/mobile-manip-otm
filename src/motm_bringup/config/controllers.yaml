@@ -1,0 +1,63 @@
+# Wheel geometry below is OVERWRITTEN at launch time from
+# motm_description/config/platform_params.yaml (ld_wheel_separation, ld_wheel_radius);
+# the values here only keep the file self-consistent.
+controller_manager:
+  ros__parameters:
+    update_rate: 100
+    use_sim_time: true
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    diff_drive_controller:
+      type: diff_drive_controller/DiffDriveController
+
+    arm_velocity_controller:
+      type: velocity_controllers/JointGroupVelocityController
+
+    gripper_controller:
+      type: position_controllers/JointGroupPositionController
+
+joint_state_broadcaster:
+  ros__parameters:
+    use_sim_time: true
+
+diff_drive_controller:
+  ros__parameters:
+    use_sim_time: true
+    left_wheel_names: ["left_wheel_joint"]
+    right_wheel_names: ["right_wheel_joint"]
+    wheel_separation: 0.40      # from platform_params.yaml at launch
+    wheel_radius: 0.0975        # from platform_params.yaml at launch
+    base_frame_id: base_footprint
+    odom_frame_id: odom
+    enable_odom_tf: true
+    publish_rate: 50.0
+    cmd_vel_timeout: 0.5
+    use_stamped_vel: true       # Jazzy: cmd_vel is geometry_msgs/TwistStamped
+    open_loop: false
+    linear.x.max_velocity: 0.9  # LD-90x limit (m/s)
+
+arm_velocity_controller:
+  ros__parameters:
+    use_sim_time: true
+    joints:
+      - tm_joint_1
+      - tm_joint_2
+      - tm_joint_3
+      - tm_joint_4
+      - tm_joint_5
+      - tm_joint_6
+
+gripper_controller:
+  ros__parameters:
+    use_sim_time: true
+    joints:
+      - gripper_finger_left_joint
+      - gripper_finger_right_joint
+
+# gz_ros2_control position-servo gain (library default 0.1). Gains >= ~0.08 make the finger joints overshoot into
+# their limits on step commands and stick there; 0.03 and 0.05 tested clean (see README); 0.05 -> servo time constant ~0.2 s.
+gz_ros_control:
+  ros__parameters:
+    position_proportional_gain: 0.05

@@ -1,0 +1,158 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find motm_description)/urdf/params.xacro"/>
+  <xacro:include filename="$(find motm_description)/urdf/inertial.xacro"/>
+  <xacro:include filename="$(find motm_description)/urdf/caster.xacro"/>
+
+  <material name="ld_white"><color rgba="0.95 0.95 0.95 1"/></material>
+  <material name="ld_dark"><color rgba="0.08 0.08 0.09 1"/></material>
+  <material name="ld_black"><color rgba="0.02 0.02 0.02 1"/></material>
+  <material name="ld_grey"><color rgba="0.55 0.55 0.58 1"/></material>
+  <material name="ld_screen"><color rgba="0.10 0.16 0.25 1"/></material>
+  <material name="ld_red"><color rgba="0.85 0.05 0.05 1"/></material>
+
+  <!-- Top-view outline: flat sides at y = +-W/2; ends are arcs of radius R_swing about the origin,
+       trimmed to x = +-L/2.  URDF has no clipped cylinders, so each end cap is a stack of thin boxes
+       (slices in y, edges below); the central box covers |x| <= xc. -->
+  <xacro:property name="ld_edges" value="${[0.0, 0.06, 0.12, 0.17, 0.21, 0.235, 0.25]}"/>
+
+  <xacro:macro name="ld_vbox" params="x y z sx sy sz mat">
+    <visual>
+      <origin xyz="${x} ${y} ${z}" rpy="0 0 0"/>
+      <geometry><box size="${sx} ${sy} ${sz}"/></geometry>
+      <material name="${mat}"/>
+    </visual>
+  </xacro:macro>
+
+  <!-- one y-interval i of the end caps (both signs of y; front and/or rear) -->
+  <xacro:macro name="ld_cap_i" params="i z0 z1 mat grow front rear">
+    <xacro:property name="R" value="${P['ld_swing_radius']}"/>
+    <xacro:property name="xc" value="${P['ld_body_size'][1]/2}"/>
+    <xacro:property name="xmax" value="${P['ld_body_size'][0]/2}"/>
+    <xacro:property name="ym" value="${(ld_edges[i] + ld_edges[i+1])/2}"/>
+    <xacro:property name="w" value="${ld_edges[i+1] - ld_edges[i]}"/>
+    <xacro:property name="xe" value="${min(xmax, sqrt(R*R - ym*ym)) + grow}"/>
+    <xacro:property name="cap_len" value="${xe - xc}"/>
+    <xacro:property name="zc" value="${(z0 + z1)/2 - P['ld_wheel_radius']}"/>
+    <xacro:if value="${front}">
+      <xacro:ld_vbox x="${xc + cap_len/2}" y="${ ym}" z="${zc}" sx="${cap_len}" sy="${w}" sz="${z1 - z0}" mat="${mat}"/>
+      <xacro:ld_vbox x="${xc + cap_len/2}" y="${-ym}" z="${zc}" sx="${cap_len}" sy="${w}" sz="${z1 - z0}" mat="${mat}"/>
+    </xacro:if>
+    <xacro:if value="${rear}">
+      <xacro:ld_vbox x="${-xc - cap_len/2}" y="${ ym}" z="${zc}" sx="${cap_len}" sy="${w}" sz="${z1 - z0}" mat="${mat}"/>
+      <xacro:ld_vbox x="${-xc - cap_len/2}" y="${-ym}" z="${zc}" sx="${cap_len}" sy="${w}" sz="${z1 - z0}" mat="${mat}"/>
+    </xacro:if>
+    <xacro:if value="${i + 2 &lt; len(ld_edges)}">
+      <xacro:ld_cap_i i="${i + 1}" z0="${z0}" z1="${z1}" mat="${mat}" grow="${grow}" front="${front}" rear="${rear}"/>
+    </xacro:if>
+  </xacro:macro>
+
+  <!-- full footprint layer between floor heights z0..z1; grow = extra outward offset (proud band) -->
+  <xacro:macro name="ld_layer" params="z0 z1 mat grow:=0.0 front:=True rear:=True">
+    <xacro:ld_vbox x="0" y="0" z="${(z0 + z1)/2 - P['ld_wheel_radius']}"
+                   sx="${P['ld_body_size'][1]}" sy="${P['ld_body_size'][1] + 2*grow}" sz="${z1 - z0}" mat="${mat}"/>
+    <xacro:ld_cap_i i="0" z0="${z0}" z1="${z1}" mat="${mat}" grow="${grow}" front="${front}" rear="${rear}"/>
+  </xacro:macro>
+
+  <xacro:macro name="drive_wheel" params="name y_pos">
+    <link name="${name}_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="${P['ld_wheel_radius']}" length="${P['ld_wheel_width']}"/></geometry>
+        <material name="ld_grey"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="${P['ld_wheel_radius']}" length="${P['ld_wheel_width']}"/></geometry>
+      </collision>
+      <xacro:cylinder_y_inertial m="${P['ld_wheel_mass']}" r="${P['ld_wheel_radius']}" h="${P['ld_wheel_width']}"/>
+    </link>
+    <joint name="${name}_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${name}_link"/>
+      <origin xyz="0 ${y_pos} 0" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <dynamics damping="0.0" friction="0.0"/>
+    </joint>
+    <gazebo reference="${name}_link">
+      <mu1>1.0</mu1>
+      <mu2>1.0</mu2>
+    </gazebo>
+  </xacro:macro>
+
+  <!-- base_footprint (floor, centre of rotation) -> base_link (wheel-axle centre, z = wheel radius) -->
+  <xacro:macro name="ld90x">
+    <xacro:property name="bx" value="${P['ld_body_size'][0]}"/>
+    <xacro:property name="by" value="${P['ld_body_size'][1]}"/>
+    <xacro:property name="H" value="${P['ld_body_size'][2]}"/>
+    <xacro:property name="wr" value="${P['ld_wheel_radius']}"/>
+    <xacro:property name="cl" value="${P['ld_ground_clearance']}"/>
+    <xacro:property name="tp" value="${P['ld_top_plate_thickness']}"/>
+    <xacro:property name="bandz0" value="${P['ld_laser_band_z'] - P['ld_laser_band_height']/2}"/>
+    <xacro:property name="bandz1" value="${P['ld_laser_band_z'] + P['ld_laser_band_height']/2}"/>
+    <xacro:property name="body_h" value="${H - cl}"/>
+    <xacro:property name="body_cz" value="${(cl + H)/2 - wr}"/>
+    <xacro:property name="body_mass" value="${P['ld_mass'] - 2*P['ld_wheel_mass'] - 4*P['ld_caster_mass']}"/>
+
+    <link name="base_footprint"/>
+    <joint name="base_footprint_joint" type="fixed">
+      <parent link="base_footprint"/>
+      <child link="base_link"/>
+      <origin xyz="0 0 ${wr}" rpy="0 0 0"/>
+    </joint>
+
+    <link name="base_link">
+      <!-- white body, dark safety-laser band (front + sides), black top plate -->
+      <xacro:ld_layer z0="${cl}" z1="${H - tp}" mat="ld_white"/>
+      <xacro:ld_layer z0="${bandz0}" z1="${bandz1}" mat="ld_dark" grow="0.0015" rear="False"/>
+      <xacro:ld_layer z0="${H - tp}" z1="${H}" mat="ld_black"/>
+
+      <!-- low laser window, front flat face -->
+      <xacro:ld_vbox x="${bx/2 + P['ld_low_laser_size'][0]/2 - 0.001}" y="0" z="${P['ld_low_laser_z'] - wr}"
+                     sx="${P['ld_low_laser_size'][0]}" sy="${P['ld_low_laser_size'][1]}" sz="${P['ld_low_laser_size'][2]}" mat="ld_dark"/>
+
+      <!-- light discs, both sides -->
+      <xacro:property name="ld_d" value="${P['ld_light_disc']}"/>
+      <visual>
+        <origin xyz="${ld_d['x']} ${by/2 + 0.001} ${ld_d['z'] - wr}" rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="${ld_d['radius']}" length="0.004"/></geometry>
+        <material name="ld_grey"/>
+      </visual>
+      <visual>
+        <origin xyz="${ld_d['x']} ${-by/2 - 0.001} ${ld_d['z'] - wr}" rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="${ld_d['radius']}" length="0.004"/></geometry>
+        <material name="ld_grey"/>
+      </visual>
+
+      <!-- operator panel (screen + red E-stop) on top, REAR. Kept below 0.40 m (cart box underside). -->
+      <xacro:ld_vbox x="${P['ld_panel_xy'][0]}" y="${P['ld_panel_xy'][1]}" z="${H + 0.001 - wr}"
+                     sx="${P['ld_panel_size'][0]}" sy="${P['ld_panel_size'][1]}" sz="0.002" mat="ld_dark"/>
+      <xacro:ld_vbox x="${P['ld_panel_xy'][0] + 0.02}" y="${P['ld_panel_xy'][1] - 0.025}" z="${H + 0.0025 - wr}"
+                     sx="${P['ld_panel_size'][0] - 0.06}" sy="${P['ld_panel_size'][1] - 0.08}" sz="0.002" mat="ld_screen"/>
+      <visual>
+        <origin xyz="${P['ld_panel_xy'][0] - 0.045} ${P['ld_panel_xy'][1] + P['ld_panel_size'][1]/2 - 0.03} ${H + 0.002 + 0.006 - wr}" rpy="0 0 0"/>
+        <geometry><cylinder radius="0.016" length="0.012"/></geometry>
+        <material name="ld_red"/>
+      </visual>
+
+      <collision>
+        <origin xyz="0 0 ${body_cz}" rpy="0 0 0"/>
+        <geometry><box size="${bx} ${by} ${body_h}"/></geometry>
+      </collision>
+      <xacro:box_inertial m="${body_mass}" x="${bx}" y="${by}" z="${body_h}" xyz="0 0 ${body_cz}"/>
+    </link>
+    <gazebo reference="base_link"><mu1>0.0</mu1><mu2>0.0</mu2></gazebo>
+
+    <xacro:drive_wheel name="left_wheel"  y_pos="${ P['ld_wheel_separation']/2}"/>
+    <xacro:drive_wheel name="right_wheel" y_pos="${-P['ld_wheel_separation']/2}"/>
+
+    <xacro:property name="cx" value="${P['ld_caster_xy'][0]}"/>
+    <xacro:property name="cy" value="${P['ld_caster_xy'][1]}"/>
+    <xacro:property name="cr" value="${P['ld_caster_radius']}"/>
+    <xacro:property name="cz" value="${cr - wr}"/>
+    <xacro:caster name="ld_caster_fl" parent="base_link" x="${ cx}" y="${ cy}" z="${cz}" radius="${cr}" mass="${P['ld_caster_mass']}"/>
+    <xacro:caster name="ld_caster_fr" parent="base_link" x="${ cx}" y="${-cy}" z="${cz}" radius="${cr}" mass="${P['ld_caster_mass']}"/>
+    <xacro:caster name="ld_caster_rl" parent="base_link" x="${-cx}" y="${ cy}" z="${cz}" radius="${cr}" mass="${P['ld_caster_mass']}"/>
+    <xacro:caster name="ld_caster_rr" parent="base_link" x="${-cx}" y="${-cy}" z="${cz}" radius="${cr}" mass="${P['ld_caster_mass']}"/>
+  </xacro:macro>
+</robot>

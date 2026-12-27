@@ -1,0 +1,85 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find motm_description)/urdf/params.xacro"/>
+  <xacro:include filename="$(find motm_description)/urdf/inertial.xacro"/>
+  <xacro:include filename="$(find motm_description)/urdf/caster.xacro"/>
+
+  <xacro:macro name="static_box" params="name parent size center mass rgba">
+    <link name="${name}">
+      <visual>
+        <geometry><box size="${size[0]} ${size[1]} ${size[2]}"/></geometry>
+        <material name="${name}_mat"><color rgba="${rgba}"/></material>
+      </visual>
+      <collision>
+        <geometry><box size="${size[0]} ${size[1]} ${size[2]}"/></geometry>
+      </collision>
+      <xacro:box_inertial m="${mass}" x="${size[0]}" y="${size[1]}" z="${size[2]}"/>
+    </link>
+    <joint name="${name}_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${name}"/>
+      <origin xyz="${center[0]} ${center[1]} ${center[2]}" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- cart_link: origin at the cart TOP-SURFACE center, rigidly latched to base_link. -->
+  <xacro:macro name="cart" params="parent:=base_link">
+    <xacro:property name="L" value="${P['cart_length']}"/>
+    <xacro:property name="W" value="${P['cart_width']}"/>
+    <xacro:property name="top_z" value="${P['cart_top_z']}"/>
+    <xacro:property name="H" value="${P['cart_box_height']}"/>
+    <xacro:property name="ins" value="${P['cart_caster_inset']}"/>
+    <xacro:property name="cr" value="${P['cart_caster_radius']}"/>
+    <xacro:property name="ls" value="${P['cart_leg_size']}"/>
+    <xacro:property name="leg_len" value="${top_z - H - 2*cr}"/>
+    <xacro:property name="box_mass" value="${P['cart_mass'] - P['conveyor_mass'] - P['board_mass'] - 4*(P['cart_leg_mass'] + P['cart_caster_mass'])}"/>
+    <xacro:property name="lx" value="${L/2 - ins}"/>
+    <xacro:property name="ly" value="${W/2 - ins}"/>
+
+    <link name="cart_link">
+      <visual>
+        <origin xyz="0 0 ${-H/2}" rpy="0 0 0"/>
+        <geometry><box size="${L} ${W} ${H}"/></geometry>
+        <material name="cart_alu"><color rgba="0.75 0.75 0.78 1"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 ${-H/2}" rpy="0 0 0"/>
+        <geometry><box size="${L} ${W} ${H}"/></geometry>
+      </collision>
+      <xacro:box_inertial m="${box_mass}" x="${L}" y="${W}" z="${H}" xyz="0 0 ${-H/2}"/>
+    </link>
+    <!-- Rigid latch to the LD. Frame sits at cart_offset_xy, cart top height (relative to axle: top_z - wheel radius). -->
+    <joint name="cart_latch_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="cart_link"/>
+      <origin xyz="${P['cart_offset_xy'][0]} ${P['cart_offset_xy'][1]} ${top_z - P['ld_wheel_radius']}" rpy="0 0 0"/>
+    </joint>
+
+    <!-- 4 legs (floor-side end sits on the caster) + 4 frictionless casters touching the floor -->
+    <xacro:macro name="leg_and_caster" params="tag sx sy">
+      <link name="cart_leg_${tag}">
+        <visual>
+          <geometry><box size="${ls} ${ls} ${leg_len}"/></geometry>
+          <material name="cart_leg_mat"><color rgba="0.6 0.6 0.65 1"/></material>
+        </visual>
+        <collision>
+          <geometry><box size="${ls} ${ls} ${leg_len}"/></geometry>
+        </collision>
+        <xacro:box_inertial m="${P['cart_leg_mass']}" x="${ls}" y="${ls}" z="${leg_len}"/>
+      </link>
+      <joint name="cart_leg_${tag}_joint" type="fixed">
+        <parent link="cart_link"/>
+        <child link="cart_leg_${tag}"/>
+        <origin xyz="${sx*lx} ${sy*ly} ${-H - leg_len/2}" rpy="0 0 0"/>
+      </joint>
+      <xacro:caster name="cart_caster_${tag}" parent="cart_link" x="${sx*lx}" y="${sy*ly}" z="${-top_z + cr}" radius="${cr}" mass="${P['cart_caster_mass']}"/>
+    </xacro:macro>
+    <xacro:leg_and_caster tag="fl" sx="1"  sy="1"/>
+    <xacro:leg_and_caster tag="fr" sx="1"  sy="-1"/>
+    <xacro:leg_and_caster tag="rl" sx="-1" sy="1"/>
+    <xacro:leg_and_caster tag="rr" sx="-1" sy="-1"/>
+
+    <xacro:static_box name="conveyor_link" parent="cart_link" size="${P['conveyor_size']}" center="${P['conveyor_center']}" mass="${P['conveyor_mass']}" rgba="0.25 0.25 0.28 1"/>
+    <xacro:static_box name="calibration_board_link" parent="cart_link" size="${P['board_size']}" center="${P['board_center']}" mass="${P['board_mass']}" rgba="0.9 0.9 0.9 1"/>
+  </xacro:macro>
+</robot>

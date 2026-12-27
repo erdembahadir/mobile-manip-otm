@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>motm_description</name>
+  <version>0.1.0</version>
+  <description>Omron LD-90x + aluminium cart + TM5S mobile manipulator (URDF/xacro, ros2_control tags)</description>
+  <maintainer email="132347228+erdembahadir@users.noreply.github.com">erdem</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>tm_description</exec_depend>
+  <exec_depend>gz_ros2_control</exec_depend>
+  <exec_depend>urdf</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

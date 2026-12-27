@@ -1,0 +1,74 @@
+# Single source of truth for the controller <-> ROS interface (K1-K5 plug into this).
+# Order in each list == index in the Float64MultiArray (0-based here; MATLAB indices are generated 1-based).
+# Regenerate everything derived from it:  python3 src/motm_task/scripts/gen_interface_layout.py
+version: 1
+state_topic: /motm/control_state     # ROS -> controller
+cmd_topic: /motm/control_cmd         # controller -> ROS
+msg_type: std_msgs/msg/Float64MultiArray
+
+task_input_topic: /motm/task_input   # lockstep_sync -> task_manager / grasp_manager: the state vector followed by `task_input_extra`
+
+enums:
+  phase: {IDLE: 0, APPROACH: 1, REACH: 2, GRASP: 3, CARRY: 4, PLACE: 5, DONE: 6, FAIL: 7}
+  gripper_state: {open: 0, closing: 1, closed_attached: 2}
+  gripper_event: {none: 0, grasp_ok: 1, grasp_rejected: 2, release_done: 3}
+
+state:
+  - {name: version,       unit: "-",     frame: "-",    desc: "interface layout version (this file's `version`)"}
+  - {name: k,             unit: "-",     frame: "-",    desc: "control step index, 0,1,2,...; the controller must echo it in cmd"}
+  - {name: t,             unit: s,       frame: "-",    desc: "simulation time"}
+  - {name: base_x,        unit: m,       frame: odom,   desc: "base_footprint x in odom (diff-drive odometry estimate)"}
+  - {name: base_y,        unit: m,       frame: odom,   desc: "base_footprint y in odom"}
+  - {name: base_theta,    unit: rad,     frame: odom,   desc: "base_footprint yaw in odom, wrapped to (-pi, pi]"}
+  - {name: base_v,        unit: m/s,     frame: base,   desc: "measured forward speed, from the wheel joint velocities: r/2 (w_l + w_r)"}
+  - {name: base_omega,    unit: rad/s,   frame: base,   desc: "measured yaw rate, from the wheel joint velocities: r/W (w_r - w_l)"}
+  - {name: q1,            unit: rad,     frame: joint,  desc: "tm_joint_1 position"}
+  - {name: q2,            unit: rad,     frame: joint,  desc: "tm_joint_2 position"}
+  - {name: q3,            unit: rad,     frame: joint,  desc: "tm_joint_3 position"}
+  - {name: q4,            unit: rad,     frame: joint,  desc: "tm_joint_4 position"}
+  - {name: q5,            unit: rad,     frame: joint,  desc: "tm_joint_5 position"}
+  - {name: q6,            unit: rad,     frame: joint,  desc: "tm_joint_6 position"}
+  - {name: qd1,           unit: rad/s,   frame: joint,  desc: "tm_joint_1 measured velocity"}
+  - {name: qd2,           unit: rad/s,   frame: joint,  desc: "tm_joint_2 measured velocity"}
+  - {name: qd3,           unit: rad/s,   frame: joint,  desc: "tm_joint_3 measured velocity"}
+  - {name: qd4,           unit: rad/s,   frame: joint,  desc: "tm_joint_4 measured velocity"}
+  - {name: qd5,           unit: rad/s,   frame: joint,  desc: "tm_joint_5 measured velocity"}
+  - {name: qd6,           unit: rad/s,   frame: joint,  desc: "tm_joint_6 measured velocity"}
+  - {name: obj_x,         unit: m,       frame: odom,   desc: "PERCEIVED object centre x (robot-relative measurement expressed in odom)"}
+  - {name: obj_y,         unit: m,       frame: odom,   desc: "perceived object centre y"}
+  - {name: obj_z,         unit: m,       frame: odom,   desc: "perceived object centre z"}
+  - {name: obj_yaw,       unit: rad,     frame: odom,   desc: "perceived object yaw about +z"}
+  - {name: phase,         unit: "-",     frame: "-",    desc: "task phase id (enums.phase), from the task state machine"}
+  - {name: target_x,      unit: m,       frame: odom,   desc: "current task target x (object while approaching/reaching, drop pose while carrying)"}
+  - {name: target_y,      unit: m,       frame: odom,   desc: "current task target y"}
+  - {name: target_z,      unit: m,       frame: odom,   desc: "current task target z"}
+  - {name: target_yaw,    unit: rad,     frame: odom,   desc: "current task target yaw about +z"}
+  - {name: vF,            unit: m/s,     frame: base,   desc: "forward speed set by the task (0 after DONE/FAIL); controllers write it unchanged into cmd v"}
+  - {name: gripper_state, unit: "-",     frame: "-",    desc: "0 open, 1 closing, 2 closed/attached (enums.gripper_state)"}
+
+cmd:
+  - {name: version,  unit: "-",    frame: "-",     desc: "must equal the state's version"}
+  - {name: k,        unit: "-",    frame: "-",     desc: "must echo the state's k (commands with another k are rejected)"}
+  - {name: v,        unit: m/s,    frame: base,    desc: "base forward velocity command (-> /cmd_vel linear.x)"}
+  - {name: omega,    unit: rad/s,  frame: base,    desc: "base yaw-rate command (-> /cmd_vel angular.z)"}
+  - {name: qd1,      unit: rad/s,  frame: joint,   desc: "tm_joint_1 velocity command"}
+  - {name: qd2,      unit: rad/s,  frame: joint,   desc: "tm_joint_2 velocity command"}
+  - {name: qd3,      unit: rad/s,  frame: joint,   desc: "tm_joint_3 velocity command"}
+  - {name: qd4,      unit: rad/s,  frame: joint,   desc: "tm_joint_4 velocity command"}
+  - {name: qd5,      unit: rad/s,  frame: joint,   desc: "tm_joint_5 velocity command"}
+  - {name: qd6,      unit: rad/s,  frame: joint,   desc: "tm_joint_6 velocity command"}
+
+# Appended to the state on task_input_topic. Ground truth and gripper results for the REFEREE nodes only -- controllers never see them.
+task_input_extra:
+  - {name: truth_base_x,   unit: m,   frame: world, desc: "true base_footprint x (Gazebo ground truth)"}
+  - {name: truth_base_y,   unit: m,   frame: world, desc: "true base_footprint y"}
+  - {name: truth_base_yaw, unit: rad, frame: world, desc: "true base_footprint yaw"}
+  - {name: truth_obj_x,    unit: m,   frame: world, desc: "true object centre x"}
+  - {name: truth_obj_y,    unit: m,   frame: world, desc: "true object centre y"}
+  - {name: truth_obj_z,    unit: m,   frame: world, desc: "true object centre z"}
+  - {name: truth_obj_yaw,  unit: rad, frame: world, desc: "true object yaw"}
+  - {name: truth_tcp_x,    unit: m,   frame: world, desc: "true TCP x"}
+  - {name: truth_tcp_y,    unit: m,   frame: world, desc: "true TCP y"}
+  - {name: truth_tcp_z,    unit: m,   frame: world, desc: "true TCP z"}
+  - {name: gripper_event,  unit: "-", frame: "-",   desc: "result of the grasp manager's previous step (enums.gripper_event)"}
+  - {name: gripper_err_mm, unit: mm,  frame: "-",   desc: "TCP-object error at the last grasp decision (ground truth)"}

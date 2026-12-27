@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find motm_description)/urdf/inertial.xacro"/>
+  <!-- Frictionless passive caster: fixed sphere touching the floor. mu=0 in Gazebo. -->
+  <xacro:macro name="caster" params="name parent x y z radius mass">
+    <link name="${name}">
+      <visual>
+        <geometry><sphere radius="${radius}"/></geometry>
+        <material name="caster_grey"><color rgba="0.2 0.2 0.2 1"/></material>
+      </visual>
+      <collision>
+        <geometry><sphere radius="${radius}"/></geometry>
+      </collision>
+      <xacro:sphere_inertial m="${mass}" r="${radius}"/>
+    </link>
+    <joint name="${name}_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${name}"/>
+      <origin xyz="${x} ${y} ${z}" rpy="0 0 0"/>
+    </joint>
+    <gazebo reference="${name}">
+      <mu1>0.0</mu1>
+      <mu2>0.0</mu2>
+    </gazebo>
+  </xacro:macro>
+
+</robot>
