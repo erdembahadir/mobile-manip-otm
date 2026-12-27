@@ -1,0 +1,20 @@
+# motm_kin_check output, 2026-11-28T11:52:52+03:00
+# reference: python3 src/motm_task/scripts/kin_reference.py /tmp/kin_ref.json 20 ; matlab: motm_kin_check('/tmp/kin_ref.json')
+21 configurations (1 ready pose + 20 random)
+FK base_footprint->tcp : ready pose 0.0000 mm | max over all 0.0000 mm, 0.00000 deg
+Jacobian (arm-base frame): max |MATLAB - Python| linear 4.33e-07 (m/rad), angular 2.66e-10 (rad/rad)
+RESULT: FK agrees to < 1 mm
+                 n: 21
+     fk_pos_mm_max: 2.6185e-13
+    fk_rot_deg_max: 2.0913e-06
+         fk_pos_mm: [21×1 double]
+       jac_max_abs: 4.3255e-07
+       jac_lin_max: 4.3255e-07
+       jac_ang_max: 2.6582e-10
+       fk_ready_mm: 1.3597e-13
+    jac_per_config: [21×1 double]
+
+21 configurations (1 ready pose + 20 random)
+FK base_footprint->tcp : ready pose 0.0000 mm | max over all 0.0000 mm, 0.00000 deg
+Jacobian (arm-base frame): max |MATLAB - Python| linear 4.33e-07 (m/rad), angular 2.66e-10 (rad/rad)
+RESULT: FK agrees to < 1 mm

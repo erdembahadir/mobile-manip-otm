@@ -1,0 +1,39 @@
+{
+ "state_stream_sha256": "6681310714775eeead9126d7fc4ba880be895663020d59b35c2f72a149cc267f",
+ "n_states": 510,
+ "events": [
+  {
+   "event": "grasp",
+   "object": "cube",
+   "t_call": 4.74,
+   "err_call_mm": 18.702,
+   "t_decision": 5.14,
+   "err_decision_mm": 4.266,
+   "tolerance_mm": 10.0,
+   "close_time_s": 0.4,
+   "success": true,
+   "attached": true,
+   "note": "attached"
+  },
+  {
+   "event": "release",
+   "object": "cube",
+   "t_call": 9.2,
+   "err_call_mm": 4.266,
+   "t_decision": 9.2,
+   "err_decision_mm": 4.266,
+   "detached": true,
+   "note": ""
+  }
+ ],
+ "cube_first": [
+  2.0,
+  -1.0,
+  0.7149604500000001
+ ],
+ "cube_last": [
+  4.005407722158241,
+  -0.997355545197596,
+  0.7179999333549163
+ ]
+}
